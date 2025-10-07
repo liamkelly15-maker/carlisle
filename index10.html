@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>MQTT Brokers</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 20px;
+    }
+    button {
+      margin: 5px 0;
+      padding: 10px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <h2>MQTT Broker Connect Panel</h2>
+  <div id="broker-list">
+    <p>Loading brokers...</p>
+  </div>
+
+  <script>
+    const apiBase = 'http://localhost:5001'; // Flask API base
+    const protocol = 'ws'; // use 'wss' if you're serving over HTTPS
+    const host = location.hostname; // same host as frontend, for dynamic IPs
+
+    const clients = {}; // Track active MQTT clients by index
+
+    const client = mqtt.connect(`ws://localhost:9001`, {
+    clientId: "web_client_" + Math.random().toString(16).substr(2, 8)
+    });
+
+
+    async function loadBrokers() {
+      try {
+        const response = await fetch(`${apiBase}/brokers`);
+        const brokers = await response.json();
+
+        const container = document.getElementById('broker-list');
+        container.innerHTML = ''; // Clear loading text
+
+        if (brokers.length === 0) {
+          container.innerHTML = '<p>No brokers found.</p>';
+          return;
+        }
+
+        brokers.forEach((broker, index) => {
+          const url = `${protocol}://${host}:${broker.port}`;
+          const button = document.createElement('button');
+          button.textContent = `Connect to ${url}`;
+          button.onclick = () => connectToBroker(url, index);
+          container.appendChild(button);
+          container.appendChild(document.createElement('br'));
+        });
+      } catch (error) {
+        document.getElementById('broker-list').innerHTML = `<p style="color:red;">Failed to load brokers: ${error.message}</p>`;
+        console.error("Error fetching /brokers:", error);
+      }
+    }
+
+    function connectToBroker(brokerUrl, id) {
+      if (clients[id]) {
+        console.log(`Already connected to ${brokerUrl}`);
+        return;
+      }
+
+      const client = mqtt.connect(brokerUrl);
+
+      client.on('connect', () => {
+        console.log(`✅ Connected to ${brokerUrl}`);
+      });
+
+      client.on('error', (err) => {
+        console.error(`❌ Error connecting to ${brokerUrl}:`, err.message);
+      });
+
+      client.on('close', () => {
+        console.log(`🔌 Disconnected from ${brokerUrl}`);
+      });
+
+      clients[id] = client;
+    }
+
+    loadBrokers();
+  </script>
+</body>
+</html>

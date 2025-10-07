@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>MQTT.js WebSocket Example</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+</head>
+<body>
+  <h1>MQTT WebSocket Client</h1>
+  <div id="messages"></div>
+
+  <script>
+    // Connect to the MQTT broker via WebSocket
+    // Replace with your broker's WebSocket URL
+    const client = mqtt.connect('ws://localhost:9001');
+
+    client.on('connect', () => {
+      console.log('Connected to MQTT broker');
+      // Subscribe to your topic, e.g., UNS topics
+      client.subscribe('python/+', (err) => {
+        if (!err) {
+          console.log('Subscribed to topic');
+        }
+      });
+    });
+
+    client.on('message', (topic, message) => {
+      // message is a Buffer, convert to string
+      const msg = message.toString();
+      console.log(`Received message on ${topic}: ${msg}`);
+
+      // Display message in the page
+      const messagesDiv = document.getElementById('messages');
+      const p = document.createElement('p');
+      p.textContent = `${topic}: ${msg}`;
+      messagesDiv.appendChild(p);
+    });
+
+    client.on('error', (err) => {
+      console.error('Connection error: ', err);
+    });
+  </script>
+</body>
+</html>

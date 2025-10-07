@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MQTT Live Dashboard</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 700px;
+      margin: 2rem auto;
+      padding: 1rem;
+      background: #f4f4f4;
+    }
+    h2 {
+      text-align: center;
+    }
+    input, button {
+      padding: 0.5rem;
+      font-size: 1rem;
+      margin: 0.4rem 0;
+      width: 100%;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+    th, td {
+      padding: 0.6rem;
+      border: 1px solid #ccc;
+      text-align: left;
+    }
+    #status {
+      margin-top: 1rem;
+      font-weight: bold;
+      color: green;
+    }
+  </style>
+</head>
+<body>
+  <h2>MQTT Live Dashboard</h2>
+
+  <label>Broker WebSocket URL:</label>
+  <input type="text" id="broker" value="ws://localhost:9001" />
+
+  <label>Topic to Subscribe:</label>
+  <input type="text" id="topic" value="Factory/#" />
+
+  <button onclick="connect()">Connect</button>
+
+  <div id="status"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Topic</th>
+        <th>Latest Value</th>
+      </tr>
+    </thead>
+    <tbody id="dataTable">
+      <!-- Live data will appear here -->
+    </tbody>
+  </table>
+
+  <script>
+    let client;
+    const table = document.getElementById('dataTable');
+    const rows = {}; // Store topic -> row mapping
+
+    function connect() {
+      const brokerURL = document.getElementById('broker').value;
+      const topic = document.getElementById('topic').value;
+
+      client = mqtt.connect(brokerURL);
+
+      client.on('connect', () => {
+        document.getElementById('status').innerText = '✅ Connected';
+        client.subscribe(topic, (err) => {
+          if (err) {
+            alert('Subscribe error: ' + err.message);
+          }
+        });
+      });
+
+      client.on('message', (topic, message) => {
+        const value = message.toString();
+
+        if (rows[topic]) {
+          // Update existing row
+          rows[topic].cells[1].innerText = value;
+        } else {
+          // Create new row
+          const row = table.insertRow();
+          const topicCell = row.insertCell(0);
+          const valueCell = row.insertCell(1);
+          topicCell.innerText = topic;
+          valueCell.innerText = value;
+          rows[topic] = row;
+        }
+      });
+
+      client.on('error', (err) => {
+        document.getElementById('status').innerText = '❌ Error: ' + err.message;
+      });
+    }
+  </script>
+</body>
+</html>

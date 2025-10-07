@@ -1,0 +1,50 @@
+#make sure you are running in linux to bring up these services as $PWD is linux only
+#get docker logs for any service with docker logs -f <servicename>
+#the service names are important - this is how you discover services running in the swarm - the port mapping
+#will give access to services on host machinedocker
+
+services:
+  # mqtt5 eclipse-mosquitto
+#  mqtt5:
+#    image: eclipse-mosquitto
+#    container_name: mqtt5
+#    ports:
+#      - "1883:1883" #default mqtt port
+#      - "9001:9001"  #websocket port
+#    volumes:
+#      - $PWD/mosquitto/config:/mosquitto/config:rw
+
+  db:
+    image: postgres:16
+    container_name: postgres_db
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: adminpass
+      POSTGRES_DB: imr_data
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@imr.ie
+      PGADMIN_DEFAULT_PASSWORD: adminpass
+    ports:
+      - "5050:80"  #note the app is exposed on 5050 - this can be confusing as the first post is the exposed one the second the container port
+    depends_on:
+      - db
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+
+volumes:
+  postgres_data:
+  pgadmin_data:
+
+
+
+
+
+

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MQTT Brokers UI</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    body {
+      display: flex;
+      margin: 0;
+      font-family: sans-serif;
+    }
+    #brokerList {
+      width: 200px;
+      background: #f4f4f4;
+      padding: 10px;
+      border-right: 1px solid #ccc;
+    }
+    .broker-btn {
+      display: block;
+      margin-bottom: 10px;
+      padding: 8px;
+      width: 100%;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    .broker-btn:hover {
+      background-color: #0056b3;
+    }
+    #output {
+      flex: 1;
+      padding: 10px;
+      overflow-y: auto;
+    }
+    .topic {
+      font-weight: bold;
+      margin-top: 10px;
+    }
+    .message {
+      margin-left: 10px;
+      color: #444;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="brokerList">
+    <h3>Work-Orders</h3>
+    <!-- buttons go here -->
+  </div>
+
+  <div id="output">
+    <h3>Connected Work-Order Tree</h3>
+    <!-- topic structure appears here -->
+  </div>
+
+  <script>
+    const brokerListDiv = document.getElementById("brokerList");
+    const outputDiv = document.getElementById("output");
+    let client = null;
+
+    // Store received topics/messages
+    let topicData = {};
+
+    // Render tree view
+    function renderTree() {
+      outputDiv.innerHTML = '<h3>Connected Broker Tree</h3>';
+      for (const topic in topicData) {
+        const topicEl = document.createElement('div');
+        topicEl.className = 'topic';
+        topicEl.textContent = topic;
+
+        const msgEl = document.createElement('div');
+        msgEl.className = 'message';
+        msgEl.textContent = topicData[topic];
+
+        outputDiv.appendChild(topicEl);
+        outputDiv.appendChild(msgEl);
+      }
+    }
+
+    // Connect to a broker and subscribe to everything
+    function connectToBroker(port) {
+      if (client) {
+        client.end(); // disconnect previous client
+      }
+
+      topicData = {}; // clear previous messages
+      renderTree();
+
+      const url = `ws://10.100.201.44:${port}`;
+      client = mqtt.connect(url, {
+        clientId: "web_" + Math.random().toString(16).substr(2, 8)
+      });
+
+      client.on("connect", () => {
+        console.log("Connected to broker on port", port);
+        client.subscribe("#");
+      });
+
+      client.on("message", (topic, message) => {
+        topicData[topic] = message.toString();
+        renderTree();
+      });
+
+      client.on("error", (err) => {
+        console.error("MQTT error:", err);
+        alert("Connection error. Check broker settings.");
+      });
+    }
+
+    // Load brokers from API and create buttons
+    fetch("http://10.100.201.44:5001/brokers")
+      .then(res => res.json())
+      .then(brokers => {
+        brokers.forEach(b => {
+          const btn = document.createElement("button");
+          btn.className = "broker-btn";
+          btn.textContent = `Connect to :${b.port}`;
+          btn.onclick = () => connectToBroker(b.port);
+          brokerListDiv.appendChild(btn);
+        });
+      })
+      .catch(err => {
+        console.error("Failed to load brokers:", err);
+        brokerListDiv.innerHTML += "<p>Error loading broker list.</p>";
+      });
+  </script>
+
+</body>
+</html>

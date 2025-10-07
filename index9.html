@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>MQTT Connectors</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+</head>
+<body>
+  <h2>MQTT Brokers</h2>
+  <div id="broker-list"></div>
+
+  <script>
+
+    const host = location.hostname; // Use the host serving the page
+    const protocol = 'ws'; // Or 'wss' if you're using HTTPS
+
+    const apiHost = 'http://localhost:5001'; // Flask server
+    const brokersEndpoint = `${apiHost}/brokers`;
+
+async function loadBrokers() {
+
+    async function loadBrokers() {
+      const response = await fetch(brokersEndpoint);
+      const brokers = await response.json();
+
+      const container = document.getElementById('broker-list');
+      brokers.forEach((broker, index) => {
+        const brokerUrl = `${protocol}://${host}:${broker.port}`;
+        const btn = document.createElement('button');
+        btn.textContent = `Connect to ${brokerUrl}`;
+        btn.onclick = () => connectToBroker(brokerUrl, index);
+        container.appendChild(btn);
+        container.appendChild(document.createElement('br'));
+      });
+    }
+
+    const clients = {}; // Track clients by index
+
+    function connectToBroker(brokerUrl, id) {
+      if (clients[id]) {
+        console.log(`Already connected to ${brokerUrl}`);
+        return;
+      }
+
+      const client = mqtt.connect(brokerUrl);
+
+      client.on('connect', () => {
+        console.log(`Connected to ${brokerUrl}`);
+      });
+
+      client.on('error', (err) => {
+        console.error(`Error connecting to ${brokerUrl}:`, err.message);
+      });
+
+      clients[id] = client;
+    }
+
+    loadBrokers();
+  </script>
+</body>
+</html>

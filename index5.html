@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MQTT Topic Tree Viewer</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 2rem auto;
+      max-width: 700px;
+      padding: 1rem;
+      background: #f9f9f9;
+    }
+    h2 {
+      text-align: center;
+    }
+    input, button {
+      padding: 0.5rem;
+      margin: 0.3rem 0;
+      width: 100%;
+    }
+    ul {
+      list-style-type: none;
+      padding-left: 1rem;
+    }
+    li {
+      margin: 0.2rem 0;
+    }
+    .folder > span {
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <h2>MQTT Topic Tree Viewer</h2>
+
+  <label>Broker WebSocket URL:</label>
+  <input type="text" id="broker" value="ws://localhost:9001" />
+
+  <label>Topic Filter (wildcard):</label>
+  <input type="text" id="topic" value="Factory/#" />
+
+  <button onclick="connect()">Connect</button>
+  <div id="status" style="margin-top:1rem;font-weight:bold;"></div>
+
+  <ul id="treeView"></ul>
+
+  <script>
+    let client;
+    const treeRoot = document.getElementById('

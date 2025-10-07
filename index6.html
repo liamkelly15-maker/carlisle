@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Factory Viewer</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 2rem auto;
+      max-width: 700px;
+      padding: 1rem;
+      background: #f9f9f9;
+    }
+    h2 {
+      text-align: center;
+    }
+    input, button {
+      padding: 0.5rem;
+      margin: 0.3rem 0;
+      width: 100%;
+    }
+    ul {
+      list-style-type: none;
+      padding-left: 1rem;
+    }
+    li {
+      margin: 0.2rem 0;
+    }
+    .folder > span {
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <h2>Factory Viewer</h2>
+
+  <label>Broker WebSocket URL:</label>
+  <input type="text" id="broker" value="ws://localhost:9001" />
+
+  <label>Topic Filter (wildcard):</label>
+  <input type="text" id="topic" value="Factory/#" />
+
+  <button onclick="connect()">Connect</button>
+  <div id="status" style="margin-top:1rem;font-weight:bold;"></div>
+
+  <ul id="treeView"></ul>
+
+  <script>
+    let client;
+    const treeRoot = document.getElementById('treeView');
+
+    function connect() {
+      const brokerURL = document.getElementById('broker').value;
+      const topicFilter = document.getElementById('topic').value;
+
+      client = mqtt.connect(brokerURL);
+
+      client.on('connect', () => {
+        document.getElementById('status').innerText = '✅ Connected to ' + brokerURL;
+        client.subscribe(topicFilter, (err) => {
+          if (err) alert('Subscribe error: ' + err.message);
+        });
+      });
+
+      client.on('message', (topic, message) => {
+        const payload = message.toString();
+        updateTree(topic, payload);
+      });
+
+      client.on('error', (err) => {
+        document.getElementById('status').innerText = '❌ Error: ' + err.message;
+      });
+    }
+
+    function updateTree(topic, payload) {
+      const parts = topic.split('/');
+      let currentNode = treeRoot;
+
+      for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        let existing = [...currentNode.children].find(li => li.dataset.key === part);
+
+        if (!existing) {
+          const li = document.createElement('li');
+          li.dataset.key = part;
+
+          if (i < parts.length - 1) {
+            li.className = 'folder';
+            const span = document.createElement('span');
+            span.textContent = part;
+            span.onclick = () => ul.classList.toggle('hidden');
+
+            const ul = document.createElement('ul');
+            ul.className = '';
+            li.appendChild(span);
+            li.appendChild(ul);
+            currentNode.appendChild(li);
+            currentNode = ul;
+          } else {
+            // Leaf node
+            li.textContent = part + ': ' + payload;
+            li.dataset.full = topic;
+            currentNode.appendChild(li);
+          }
+        } else {
+          if (i < parts.length - 1) {
+            // Folder node
+            currentNode = existing.querySelector('ul');
+          } else {
+            // Update leaf value
+            existing.textContent = part + ': ' + payload;
+          }
+        }
+      }
+    }
+  </script>
+</body>
+</html>
